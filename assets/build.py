@@ -1,11 +1,16 @@
-"""Builds every SVG panel used by the profile README.
+"""Builds the SVG cards for the profile README.
 
-Fonts: Archivo (SIL Open Font License), cut into three static/variable instances and
-subset to the characters each panel uses, then embedded as base64 (README images can't
-load web fonts). Run from the repo root: python assets/build.py
+Card style inspired by readme-aura (github.com/collectioneur/readme-aura, MIT): dark rounded
+cards with slow-drifting light behind them. Written from scratch in Python, recoloured to the
+D. Kezara blues, with a radar sweep for WebWarden.
+
+Font: Archivo (SIL Open Font License), subset per card and embedded as base64, because README
+images can't load web fonts. Run from the repo root: python assets/build.py
 """
 import base64
 import io
+import math
+import random
 from pathlib import Path
 
 from fontTools import subset
@@ -14,17 +19,28 @@ from fontTools.ttLib import TTFont
 HERE = Path(__file__).parent
 FONTS = HERE / "fonts"
 
-CARBON = "#090B0F"
-GRID = "#1A1F27"
-BONE = "#ECE8E1"
-STEEL = "#7D8794"
-COBALT = "#3D63FF"
+BG = "#07080C"
+EDGE = "rgba(96,128,255,0.20)"
+WHITE = "#F4F6FF"
+SOFT = "#A9B4D4"
+ICE = "#9DB8FF"
+CHIP_BG = "rgba(61,99,255,0.13)"
+CHIP_EDGE = "rgba(120,148,255,0.34)"
+CHIP_TEXT = "#D3DCFF"
+
+# Aura colours: cobalt, electric blue, indigo, cyan, ice.
+AURA = [
+    (61, 99, 255, 0.55),
+    (47, 123, 245, 0.45),
+    (79, 70, 229, 0.42),
+    (34, 211, 238, 0.26),
+    (147, 197, 253, 0.20),
+]
 
 
-# ---------- fonts ----------
+# ---------- fonts and text ----------
 
 def embed(font_file: str, text: str) -> str:
-    """Subset a font to the given text and return it base64-encoded as woff2."""
     font = TTFont(FONTS / font_file)
     opts = subset.Options()
     opts.flavor = "woff2"
@@ -38,205 +54,243 @@ def embed(font_file: str, text: str) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def advance(font_file: str, text: str, size: float) -> float:
-    """Width of text in px at the font's default instance (good enough for layout)."""
+def width(text: str, size: float, font_file: str = "archivo-text.woff2", bold: float = 1.0) -> float:
     font = TTFont(FONTS / font_file)
     cmap, hmtx = font.getBestCmap(), font["hmtx"]
-    upm = font["head"].unitsPerEm
-    return sum(hmtx[cmap[ord(c)]][0] for c in text) * size / upm
+    return sum(hmtx[cmap[ord(c)]][0] for c in text) * size / font["head"].unitsPerEm * bold
 
 
-def font_css(display: str, body: str, wide: str = "") -> str:
-    css = [
-        f'@font-face {{ font-family: "AD"; src: url(data:font/woff2;base64,{embed("archivo-display.woff2", display)}) format("woff2"); }}',
-        f'@font-face {{ font-family: "AT"; font-weight: 400 700; src: url(data:font/woff2;base64,{embed("archivo-text.woff2", body)}) format("woff2"); }}',
-    ]
+def fonts(text: str, wide: str = "") -> str:
+    css = [f'@font-face {{ font-family: "AT"; font-weight: 400 700; src: url(data:font/woff2;base64,{embed("archivo-text.woff2", text)}) format("woff2"); }}']
     if wide:
         css.append(f'@font-face {{ font-family: "AW"; font-weight: 500 800; src: url(data:font/woff2;base64,{embed("archivo-wide.woff2", wide)}) format("woff2"); }}')
     return "\n".join(css)
 
 
 def esc(s: str) -> str:
-    return s.replace("&", "&amp;").replace("<", "&lt;")
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
 
 
-def brackets(w: int, h: int, inset: int = 22, arm: int = 30, cls: str = "") -> str:
-    """Targeting-frame corners."""
-    i, a = inset, arm
-    paths = [
-        f"M{i},{i + a} V{i} H{i + a}",
-        f"M{w - i - a},{i} H{w - i} V{i + a}",
-        f"M{w - i},{h - i - a} V{h - i} H{w - i - a}",
-        f"M{i + a},{h - i} H{i} V{h - i - a}",
-    ]
-    d = " ".join(paths)
-    return f'<path class="{cls}" d="{d}" fill="none" stroke="{COBALT}" stroke-width="3" stroke-linecap="square"/>'
+BASE_CSS = """
+.t { font-family: "AT", "Segoe UI", Arial, sans-serif; }
+.w { font-family: "AW", "Segoe UI", Arial, sans-serif; font-weight: 800; }
+@keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(var(--dx), var(--dy)); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+"""
 
 
-def grid(w: int, h: int, step: int = 40) -> str:
-    lines = [f'<path d="M{x},0 V{h}"/>' for x in range(step, w, step)]
-    lines += [f'<path d="M0,{y} H{w}"/>' for y in range(step, h, step)]
-    return f'<g stroke="{GRID}" stroke-width="1" opacity=".55">{"".join(lines)}</g>'
+# ---------- building blocks ----------
 
-
-# ---------- header ----------
-
-def header() -> str:
-    W, H = 1280, 630
-    first, last = "DHANANJANA", "KESHARA"
-    name_size = 186
-    tag = ["Builder learning to", "think like an attacker."]
-    rows = [
-        ("Studying", "Cybersecurity", "at SLIIT, Sri Lanka"),
-        ("Running", "D. Kezara", "web and systems studio"),
-        ("Shipped", "9 projects", "4 with live demos"),
-        ("Building", "WebWarden", "website security scanner"),
-    ]
-    body_text = "".join(tag) + "".join("".join(r) for r in rows)
-    css_fonts = font_css(first + last, body_text)
-
-    x0 = 64
-    y1, y2 = 228, 398
-    last_w = advance("archivo-display.woff2", last, name_size)
-    tag_x = x0 + last_w + 44
-    col_w = (W - 2 * x0) / 4
-
-    row_svg = []
-    for i, (label, value, detail) in enumerate(rows):
-        x = x0 + i * col_w
-        row_svg.append(
-            f'<g class="row" style="animation-delay:{1.45 + i * 0.06:.2f}s">'
-            f'<text class="label" x="{x:.0f}" y="490">{esc(label)}</text>'
-            f'<text class="value" x="{x:.0f}" y="526">{esc(value)}</text>'
-            f'<text class="detail" x="{x:.0f}" y="554">{esc(detail)}</text></g>'
+def aura(w: int, h: int, seed: int, count: int = 6) -> tuple[str, str]:
+    """Drifting radial glows rising from the bottom edge. Returns (defs, shapes)."""
+    rnd = random.Random(seed)
+    defs, shapes = [], []
+    for i in range(count):
+        r, g, b, a = AURA[(i + seed) % len(AURA)]
+        gid = f"a{seed}_{i}"
+        defs.append(
+            f'<radialGradient id="{gid}"><stop offset="0" stop-color="rgb({r},{g},{b})" stop-opacity="{a}"/>'
+            f'<stop offset=".45" stop-color="rgb({r},{g},{b})" stop-opacity="{a * 0.4:.2f}"/>'
+            f'<stop offset=".72" stop-color="rgb({r},{g},{b})" stop-opacity="0"/></radialGradient>'
         )
+        cx = rnd.uniform(0.05, 0.95) * w
+        cy = h * rnd.uniform(0.85, 1.25)
+        rx = rnd.uniform(0.22, 0.38) * w
+        ry = rnd.uniform(0.55, 0.95) * h
+        dx = rnd.choice([-1, 1]) * rnd.uniform(0.12, 0.30) * w
+        dy = rnd.uniform(-0.08, 0.08) * h
+        dur = rnd.uniform(9, 16)
+        shapes.append(
+            f'<ellipse cx="{cx:.0f}" cy="{cy:.0f}" rx="{rx:.0f}" ry="{ry:.0f}" fill="url(#{gid})" '
+            f'style="--dx:{dx:.0f}px;--dy:{dy:.0f}px;animation:drift {dur:.1f}s ease-in-out {-rnd.uniform(0, dur):.1f}s infinite"/>'
+        )
+    return "".join(defs), "".join(shapes)
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-labelledby="t d">
-<title id="t">Dhananjana Keshara</title>
-<desc id="d">Builder learning to think like an attacker. Studying cybersecurity at SLIIT, Sri Lanka. Running D. Kezara, a web and systems studio. 9 projects shipped, 4 with live demos. Building WebWarden, a website security scanner.</desc>
-<defs>
-<linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{COBALT}" stop-opacity="0"/><stop offset="1" stop-color="{COBALT}" stop-opacity=".28"/></linearGradient>
-<mask id="reveal"><rect class="sweep-mask" x="0" y="0" width="{W}" height="{H}" fill="#fff"/></mask>
-</defs>
-<style>
-{css_fonts}
-.name {{ font-family: "AD", "Arial Narrow", Impact, sans-serif; font-size: {name_size}px; fill: {BONE}; letter-spacing: -2px; }}
-.tag {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 30px; font-weight: 600; fill: {BONE}; }}
-.label {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 17px; font-weight: 400; fill: {STEEL}; }}
-.value {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 27px; font-weight: 700; fill: {BONE}; }}
-.detail {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 17px; font-weight: 400; fill: {STEEL}; }}
-/* One sequence: the frame locks on, a beam sweeps down revealing the name, details land as it passes. */
-.frame {{ transform-origin: 640px 315px; animation: lock .5s cubic-bezier(.2,.8,.2,1) both; }}
-.sweep-mask {{ transform-origin: 0 0; animation: grow 1.5s linear .25s both; }}
-.beam {{ animation: beam 1.5s linear .25s both; }}
-.tagline {{ animation: land .5s cubic-bezier(.2,.8,.2,1) 1.1s both; }}
-.rule {{ transform-origin: {x0}px 0; animation: draw .6s cubic-bezier(.65,0,.35,1) 1.3s both; }}
-.row {{ animation: land .5s cubic-bezier(.2,.8,.2,1) both; }}
-.watch {{ animation: watch 9s linear 3.5s infinite; opacity: 0; }}
-@keyframes lock {{ from {{ opacity: 0; transform: scale(1.04); }} to {{ opacity: 1; transform: none; }} }}
-@keyframes grow {{ from {{ transform: scaleY(0); }} to {{ transform: scaleY(1); }} }}
-@keyframes beam {{ 0% {{ transform: translateY(0); opacity: 1; }} 90% {{ opacity: 1; }} 100% {{ transform: translateY({H}px); opacity: 0; }} }}
-@keyframes land {{ from {{ opacity: 0; transform: translateY(8px); }} to {{ opacity: 1; transform: none; }} }}
-@keyframes draw {{ from {{ transform: scaleX(0); }} to {{ transform: scaleX(1); }} }}
-@keyframes watch {{ 0% {{ transform: translateY(0); opacity: 0; }} 3% {{ opacity: .5; }} 22% {{ transform: translateY({H}px); opacity: .5; }} 23%, 100% {{ transform: translateY({H}px); opacity: 0; }} }}
-@media (prefers-reduced-motion: reduce) {{ .frame, .sweep-mask, .tagline, .rule, .row {{ animation: none; }} .beam, .watch {{ display: none; }} }}
-</style>
-<rect width="{W}" height="{H}" fill="{CARBON}"/>
-{grid(W, H)}
-<g class="frame">{brackets(W, H)}</g>
-<g mask="url(#reveal)">
-<text class="name" x="{x0 - 6}" y="{y1}">{first}</text>
-<text class="name" x="{x0 - 6}" y="{y2}">{last}</text>
-</g>
-<g class="tagline">
-<text class="tag" x="{tag_x:.0f}" y="{y2 - 52}">{esc(tag[0])}</text>
-<text class="tag" x="{tag_x:.0f}" y="{y2 - 12}">{esc(tag[1])}</text>
-</g>
-<rect class="rule" x="{x0}" y="440" width="{W - 2 * x0}" height="1.5" fill="{STEEL}" opacity=".45"/>
-{"".join(row_svg)}
-<g class="beam"><rect x="0" y="-90" width="{W}" height="90" fill="url(#glow)"/><rect x="0" y="-2" width="{W}" height="2" fill="{COBALT}"/></g>
-<g class="watch"><rect x="0" y="-60" width="{W}" height="60" fill="url(#glow)"/><rect x="0" y="-1" width="{W}" height="1.5" fill="{COBALT}"/></g>
+
+def chips(items: list[str], x: float, y: float, size: float = 15, gap: float = 8, max_x: float = 10_000) -> tuple[str, float]:
+    """Pill chips laid out left to right, wrapping at max_x. Returns (svg, bottom y)."""
+    out, cx, cy, h = [], x, y, size * 2.05
+    for it in items:
+        w = width(it, size, bold=1.05) + size * 1.7
+        if cx + w > max_x:
+            cx, cy = x, cy + h + gap
+        out.append(
+            f'<rect x="{cx:.0f}" y="{cy:.0f}" width="{w:.0f}" height="{h:.0f}" rx="{h / 2:.0f}" fill="{CHIP_BG}" stroke="{CHIP_EDGE}"/>'
+            f'<text class="t" x="{cx + w / 2:.0f}" y="{cy + h / 2 + size * 0.36:.0f}" text-anchor="middle" font-size="{size}" font-weight="600" fill="{CHIP_TEXT}">{esc(it)}</text>'
+        )
+        cx += w + gap
+    return "".join(out), cy + h
+
+
+def card(w: int, h: int, label: str, body: str, defs: str = "", glow: str = "", css: str = "", font_css: str = "") -> str:
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{esc(label)}">
+<defs><clipPath id="c"><rect width="{w}" height="{h}" rx="22"/></clipPath>{defs}</defs>
+<style>{font_css}{BASE_CSS}{css}</style>
+<g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="{BG}"/>{glow}</g>
+<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="21.5" fill="none" stroke="{EDGE}"/>
+{body}
 </svg>
 """
 
 
-# ---------- project panels ----------
+# ---------- cards ----------
+
+def hero() -> str:
+    W, H = 1000, 270
+    name = "Dhananjana Keshara"
+    line = "Cybersecurity student at SLIIT. Founder of D. Kezara."
+    tags = ["Application security", "Full-stack", "Business systems", "Sri Lanka"]
+    photo = base64.b64encode((HERE / "avatar.jpg").read_bytes()).decode()
+    d, g = aura(W, H, seed=3, count=8)
+    tag_svg, _ = chips(tags, 236, 168, size=15)
+    css = """
+.ring { transform-origin: 124px 135px; animation: spin 10s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+"""
+    body = f"""
+<defs>
+<linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D63FF"/><stop offset=".55" stop-color="#22D3EE"/><stop offset="1" stop-color="#3D63FF" stop-opacity=".1"/></linearGradient>
+<clipPath id="av"><circle cx="124" cy="135" r="62"/></clipPath>
+</defs>
+<circle class="ring" cx="124" cy="135" r="70" fill="none" stroke="url(#ringg)" stroke-width="4"/>
+<image href="data:image/jpeg;base64,{photo}" x="62" y="73" width="124" height="124" clip-path="url(#av)"/>
+<text class="w" x="234" y="112" font-size="46" fill="{WHITE}" letter-spacing="-1">{esc(name)}</text>
+<text class="t" x="236" y="146" font-size="19" fill="{SOFT}">{esc(line)}</text>
+{tag_svg}
+"""
+    return card(W, H, f"{name}. {line}", body, d, g, css, fonts(line + "".join(tags), name))
+
+
+def webwarden() -> str:
+    W, H = 640, 320
+    title, kicker = "WebWarden", "Now building"
+    lines = ["A website security scanner that finds", "problems and explains every fix."]
+    tags = ["Python", "FastAPI", "Playwright"]
+    d, g = aura(W, H, seed=11, count=5)
+    tag_svg, _ = chips(tags, 40, 214, size=14)
+    cx, cy, r = 500, 160, 112
+    rings = "".join(f'<circle cx="{cx}" cy="{cy}" r="{r * k:.0f}" fill="none" stroke="rgba(120,148,255,.22)"/>' for k in (0.33, 0.66, 1))
+    cross = f'<path d="M{cx - r},{cy} H{cx + r} M{cx},{cy - r} V{cy + r}" stroke="rgba(120,148,255,.16)"/>'
+    # Blips light up as the sweep (4 s per turn, clockwise from 12 o'clock) passes their angle.
+    blips = []
+    for ang, dist in ((40, 0.72), (155, 0.45), (250, 0.85), (310, 0.55)):
+        bx = cx + math.sin(math.radians(ang)) * r * dist
+        by = cy - math.cos(math.radians(ang)) * r * dist
+        blips.append(f'<circle class="blip" cx="{bx:.0f}" cy="{by:.0f}" r="4.5" fill="#7FA2FF" style="animation-delay:{4 * ang / 360:.2f}s"/>')
+    css = f"""
+.sweep {{ transform-origin: {cx}px {cy}px; animation: spin 4s linear infinite; }}
+.blip {{ opacity: 0; animation: blip 4s linear infinite; }}
+@keyframes spin {{ to {{ transform: rotate(360deg); }} }}
+@keyframes blip {{ 0% {{ opacity: 1; }} 60% {{ opacity: .15; }} 100% {{ opacity: 0; }} }}
+"""
+    body = f"""
+<defs>
+<linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3D63FF" stop-opacity="0"/><stop offset="1" stop-color="#3D63FF" stop-opacity=".55"/></linearGradient>
+<clipPath id="disc"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>
+</defs>
+{rings}{cross}
+<g clip-path="url(#disc)"><path class="sweep" d="M{cx},{cy} L{cx - r},{cy - r * 1.2} L{cx},{cy - r * 1.2} Z" fill="url(#sw)"/></g>
+<path class="sweep" d="M{cx},{cy} V{cy - r}" stroke="#7FA2FF" stroke-width="2"/>
+{''.join(blips)}
+<text class="t" x="40" y="62" font-size="16" fill="{SOFT}">{esc(kicker)}</text>
+<text class="w" x="38" y="112" font-size="42" fill="{WHITE}" letter-spacing="-.5">{esc(title)}</text>
+<text class="t" x="40" y="156" font-size="18" fill="{SOFT}">{esc(lines[0])}</text>
+<text class="t" x="40" y="182" font-size="18" fill="{SOFT}">{esc(lines[1])}</text>
+{tag_svg}
+"""
+    return card(W, H, f"{title}: {' '.join(lines)}", body, d, g, css, fonts(kicker + "".join(lines) + "".join(tags), title))
+
+
+def studio() -> str:
+    W, H = 340, 320
+    kicker, title = "My studio", "D. Kezara"
+    lines = ["Websites and business", "systems for Sri Lankan", "businesses."]
+    link = "dkezara.com"
+    d, g = aura(W, H, seed=7, count=4)
+    body = f"""
+<text class="t" x="36" y="62" font-size="16" fill="{SOFT}">{esc(kicker)}</text>
+<text class="w" x="34" y="112" font-size="38" fill="{WHITE}" letter-spacing="-.5">{esc(title)}</text>
+{''.join(f'<text class="t" x="36" y="{156 + i * 26}" font-size="18" fill="{SOFT}">{esc(l)}</text>' for i, l in enumerate(lines))}
+<text class="t" x="36" y="278" font-size="17" font-weight="700" fill="{ICE}">{esc(link)}</text>
+"""
+    return card(W, H, f"{title}: {' '.join(lines)}", body, d, g, "", fonts(kicker + "".join(lines) + link, title))
+
 
 PROJECTS = [
-    ("webwarden", "Security tool", "WEBWARDEN", ["Scans a website for security problems", "and bugs, then explains every fix."], "Python  /  FastAPI  /  Playwright", "Read the overview"),
-    ("fitlife", "Gym system", "FITLIFE CLUB", ["Website and management system for the", "owner, front desk, trainers and members."], "TypeScript  /  Supabase", "Open live demo"),
-    ("threads", "Online shop", "LANKA THREADS", ["Clothing shop with checkout, order", "tracking and a full back office."], "TypeScript  /  Supabase", "Open live demo"),
-    ("autocare", "Group project, SLIIT", "AUTOCARE", ["Vehicle service and fuel station", "management for a six-person team."], "Java  /  Spring Boot  /  Next.js", "Open live app"),
+    ("fitlife", 21, "Gym system", "FitLife Club", ["Website and management system for the", "owner, front desk, trainers and members."], ["TypeScript", "Supabase"], "Live demo"),
+    ("threads", 23, "Online shop", "Lanka Threads", ["Clothing shop with checkout, order", "tracking and a full back office."], ["TypeScript", "Supabase"], "Live demo"),
+    ("autocare", 29, "SLIIT group project", "AutoCare", ["Vehicle service and fuel station", "management system."], ["Java", "Spring Boot", "Next.js"], "Live app"),
+    ("velora", 31, "Salon booking", "Velora", ["Salon website with live online", "booking and an owner dashboard."], ["JavaScript", "Vite"], "Live demo"),
 ]
 
 
-def panel(kind: str, title: str, lines: list[str], stack: str, action: str) -> str:
-    W, H = 640, 340
-    body = kind + "".join(lines) + stack + action
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{esc(title.title())}: {esc(' '.join(lines))}">
-<style>
-{font_css(title, body)}
-.kind {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 18px; font-weight: 400; fill: {STEEL}; }}
-.title {{ font-family: "AD", "Arial Narrow", Impact, sans-serif; font-size: 84px; fill: {BONE}; letter-spacing: -1px; }}
-.line {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 21px; font-weight: 400; fill: #B9BDC4; }}
-.stack {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 16px; font-weight: 600; fill: {STEEL}; }}
-.action {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 18px; font-weight: 700; fill: {COBALT}; }}
-</style>
-<rect width="{W}" height="{H}" fill="{CARBON}"/>
-{grid(W, H)}
-{brackets(W, H, inset=16, arm=22)}
-<text class="kind" x="44" y="72">{esc(kind)}</text>
-<text class="title" x="40" y="156">{esc(title)}</text>
-<text class="line" x="44" y="204">{esc(lines[0])}</text>
-<text class="line" x="44" y="234">{esc(lines[1])}</text>
-<rect x="44" y="262" width="{W - 88}" height="1" fill="{STEEL}" opacity=".35"/>
-<text class="stack" x="44" y="296">{esc(stack)}</text>
-<text class="action" x="{W - 44}" y="296" text-anchor="end">{esc(action)}</text>
-</svg>
+def project(seed: int, kind: str, title: str, lines: list[str], tags: list[str], action: str) -> str:
+    W, H = 490, 260
+    d, g = aura(W, H, seed=seed, count=4)
+    tag_svg, _ = chips(tags, 34, 196, size=13)
+    body = f"""
+<text class="t" x="34" y="52" font-size="15" fill="{SOFT}">{esc(kind)}</text>
+<text class="w" x="33" y="96" font-size="32" fill="{WHITE}" letter-spacing="-.5">{esc(title)}</text>
+<text class="t" x="34" y="138" font-size="16.5" fill="{SOFT}">{esc(lines[0])}</text>
+<text class="t" x="34" y="162" font-size="16.5" fill="{SOFT}">{esc(lines[1])}</text>
+{tag_svg}
+<text class="t" x="{W - 34}" y="219" text-anchor="end" font-size="15" font-weight="700" fill="{ICE}">{esc(action)}</text>
 """
+    return card(W, H, f"{title}: {' '.join(lines)}", body, d, g, "", fonts(kind + "".join(lines) + "".join(tags) + action, title))
 
 
-# ---------- stack ----------
-
-STACK = [
-    ("Languages", ["Python", "Java", "TypeScript", "JavaScript", "SQL"]),
-    ("Frameworks", ["Spring Boot", "FastAPI", "React, Next.js", "Astro", "Playwright"]),
-    ("Data", ["PostgreSQL", "MySQL", "Supabase", "Firebase", "Redis"]),
-    ("Ship", ["Cloudflare", "Docker", "GitHub Actions", "Git", "Netlify"]),
-]
+STACK = ["Python", "Java", "TypeScript", "JavaScript", "SQL", "Spring Boot", "FastAPI", "React", "Next.js",
+         "Astro", "Playwright", "PostgreSQL", "MySQL", "Supabase", "Firebase", "Redis", "Cloudflare",
+         "Docker", "GitHub Actions", "Netlify"]
 
 
 def stack() -> str:
-    W, H = 1280, 330
-    text = "".join(h + "".join(items) for h, items in STACK)
-    col = (W - 128) / 4
-    cols = []
-    for i, (head, items) in enumerate(STACK):
-        x = 64 + i * col
-        cols.append(f'<text class="head" x="{x:.0f}" y="84">{esc(head)}</text>')
-        cols += [f'<text class="item" x="{x:.0f}" y="{132 + j * 38}">{esc(it)}</text>' for j, it in enumerate(items)]
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Tools: {esc('; '.join(h + ': ' + ', '.join(i) for h, i in STACK))}">
-<style>
-{font_css("", text)}
-.head {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 18px; font-weight: 400; fill: {STEEL}; }}
-.item {{ font-family: "AT", "Segoe UI", Arial, sans-serif; font-size: 25px; font-weight: 600; fill: {BONE}; }}
-</style>
-<rect width="{W}" height="{H}" fill="{CARBON}"/>
-{grid(W, H)}
-{brackets(W, H, inset=16, arm=22)}
-<rect x="64" y="100" width="{W - 128}" height="1" fill="{STEEL}" opacity=".35"/>
-{"".join(cols)}
+    W, H = 1000, 220
+    d, g = aura(W, H, seed=17, count=7)
+    tag_svg, _ = chips(STACK, 40, 84, size=15, gap=10, max_x=W - 40)
+    body = f"""
+<text class="t" x="40" y="58" font-size="16" fill="{SOFT}">Tools I build with</text>
+{tag_svg}
+"""
+    return card(W, H, "Tools: " + ", ".join(STACK), body, d, g, "", fonts("Tools I build with" + "".join(STACK)))
+
+
+ICONS = {
+    "globe": '<circle cx="0" cy="0" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M-9,0 H9 M0,-9 C-5,-4 -5,4 0,9 C5,4 5,-4 0,-9" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    "in": '<rect x="-9" y="-9" width="18" height="18" rx="4" fill="currentColor"/><path d="M-5,-1 V5 M-5,-4.5 V-4 M-1,5 V-1 M-1,1.5 C-1,-1 4,-2 4,1.5 V5" stroke="#07080C" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
+    "mail": '<rect x="-9.5" y="-7" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M-9,-5.5 L0,1.5 L9,-5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    "studio": '<path d="M0,-9.5 L8.5,-5 V5 L0,9.5 L-8.5,5 V-5 Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M-3.5,-3.5 V3.5 M-3.5,-3.5 H0.5 C4,-3.5 4,3.5 0.5,3.5 H-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+}
+
+
+def pill(text: str, icon: str) -> str:
+    size = 16
+    W, H = int(width(text, size, bold=1.06) + 82), 54
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{esc(text)}">
+<defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3D63FF" stop-opacity=".22"/><stop offset="1" stop-color="#22D3EE" stop-opacity=".10"/></linearGradient></defs>
+<style>{fonts(text)}{BASE_CSS}</style>
+<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="{(H - 1) / 2}" fill="{BG}"/>
+<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="{(H - 1) / 2}" fill="url(#pg)" stroke="{CHIP_EDGE}"/>
+<g transform="translate(32,27)" color="{CHIP_TEXT}">{ICONS[icon]}</g>
+<text class="t" x="54" y="{H / 2 + 6}" font-size="{size}" font-weight="600" fill="{WHITE}">{esc(text)}</text>
 </svg>
 """
+
+
+LINKS = [("Portfolio", "globe"), ("LinkedIn", "in"), ("Email", "mail"), ("D. Kezara", "studio")]
 
 
 def write(name: str, svg: str) -> None:
     (HERE / name).write_text(svg, encoding="utf-8")
-    print(f"{name:22} {len(svg) // 1024} KB")
+    print(f"{name:24} {len(svg) // 1024} KB")
 
 
 if __name__ == "__main__":
-    write("header.svg", header())
-    for slug, kind, title, lines, stk, action in PROJECTS:
-        write(f"project-{slug}.svg", panel(kind, title, lines, stk, action))
+    write("hero.svg", hero())
+    write("webwarden.svg", webwarden())
+    write("studio.svg", studio())
+    for slug, seed, kind, title, lines, tags, action in PROJECTS:
+        write(f"project-{slug}.svg", project(seed, kind, title, lines, tags, action))
     write("stack.svg", stack())
+    for text, icon in LINKS:
+        write(f"link-{icon}.svg", pill(text, icon))
