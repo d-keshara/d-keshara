@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/hero.svg" width="800" alt="Dhananjana Keshara. Secure, build, ship."></p>
 
-<p align="center"><img src="assets/stats.svg" width="800" alt="9 projects shipped, 5 live demos, 11 public repos."></p>
+<p align="center"><img src="assets/stats.svg" width="800" alt="Projects shipped, public repos and contributions in the past year."></p>
 
 <p align="center"><img src="assets/about.svg" width="800" alt="About: building secure systems that last. Open to internships."></p>
 

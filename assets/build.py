@@ -10,7 +10,9 @@ Icons: Simple Icons (CC0). Run from the repo root: python assets/textures.py && 
 """
 import base64
 import io
+import json
 import re
+import urllib.request
 from pathlib import Path
 
 from fontTools import subset
@@ -133,6 +135,9 @@ def svg(w: int, h: int, label: str, fonts: str, body: str) -> str:
 
 # ---------- title card ----------
 
+CORNERS = ["COLOMBO, SRI LANKA", "OPEN TO INTERNSHIPS", "SLIIT  ·  CYBERSECURITY", "DKEZARA.COM"]
+
+
 def hero() -> str:
     W, H = 800, 360
     name = "Dhananjana Keshara"
@@ -153,8 +158,20 @@ def hero() -> str:
 <text x="{cx}" y="172" text-anchor="middle" font-size="56" font-weight="700" letter-spacing="-2" fill="#FFFFFF">{esc(name)}</text>
 <text x="{cx}" y="207" text-anchor="middle" font-size="13" font-weight="300" letter-spacing="5" fill="rgba(255,255,255,.4)">{esc(motto)}</text>
 {chips_centered(tags, cx, 232, 600, size=11, pad=16, gap=8, h=26, tracking=1, alpha=.55)}
+<g font-size="10" letter-spacing="2.5" fill="rgba(255,255,255,.34)">
+<text x="34" y="42">{CORNERS[0]}</text>
+<text x="{W - 34}" y="42" text-anchor="end">{CORNERS[1]}</text>
+<text x="34" y="{H - 32}">{esc(CORNERS[2])}</text>
+<text x="{W - 34}" y="{H - 32}" text-anchor="end">{CORNERS[3]}</text>
+</g>
+<path d="M34 52 H58 M{W - 58} 52 H{W - 34} M34 {H - 52} H58 M{W - 58} {H - 52} H{W - 34}" stroke="rgba(255,255,255,.14)"/>
+<defs><linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".45" stop-color="#7C9BFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".06"/>
+</linearGradient></defs>
+<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="url(#edge)"/>
+<rect x="5.5" y="5.5" width="{W - 11}" height="{H - 11}" rx="15" fill="none" stroke="rgba(255,255,255,.04)"/>
 """
-    fonts = font_face("Inter", "inter.woff2", name + motto + "".join(tags))
+    fonts = font_face("Inter", "inter.woff2", name + motto + "".join(tags) + "".join(CORNERS))
     return svg(W, H, f"{name}. Secure, build, ship.", fonts, body)
 
 
@@ -274,10 +291,40 @@ def button(label: str, icon: str, stops: list[str]) -> str:
 
 # ---------- stats ----------
 
-STATS = [("9", "PROJECTS SHIPPED", "#7C9BFF"), ("5", "LIVE DEMOS", "#5EE0F0"), ("11", "PUBLIC REPOS", "#FFC27A")]
+USER = "d-keshara"
+PROJECTS_SHIPPED = "9"  # update by hand when a new project goes live
+CACHE = HERE / "stats.json"
+
+
+def fetch(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "profile-readme-build"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read().decode()
+
+
+def live_numbers() -> dict:
+    """Public repo count and past-year contributions from GitHub; falls back to the last good values."""
+    cached = json.loads(CACHE.read_text()) if CACHE.exists() else {"repos": "11", "contributions": "518"}
+    try:
+        repos = str(json.loads(fetch(f"https://api.github.com/users/{USER}"))["public_repos"])
+        days = re.findall(r"(\d+) contributions? on", fetch(f"https://github.com/users/{USER}/contributions"))
+        contributions = f"{sum(map(int, days)):,}"
+        fresh = {"repos": repos, "contributions": contributions}
+        CACHE.write_text(json.dumps(fresh) + "\n")
+        return fresh
+    except Exception as err:  # offline or rate-limited: keep the last numbers
+        print("stats: using cached numbers,", err)
+        return cached
+
+
+def stat_rows() -> list:
+    n = live_numbers()
+    return [(PROJECTS_SHIPPED, "PROJECTS SHIPPED", "#7C9BFF"), (n["repos"], "PUBLIC REPOS", "#5EE0F0"),
+            (n["contributions"], "CONTRIBUTIONS, PAST YEAR", "#FFC27A")]
 
 
 def stats() -> str:
+    STATS = stat_rows()
     W, H = 800, 120
     col = W / len(STATS)
     defs = orb_defs("t", [(COBALT, .45), (TEAL, .3), (AMBER, .25)])
