@@ -135,9 +135,6 @@ def svg(w: int, h: int, label: str, fonts: str, body: str) -> str:
 
 # ---------- title card ----------
 
-CORNERS = ["COLOMBO, SRI LANKA", "OPEN TO INTERNSHIPS", "SLIIT  ·  CYBERSECURITY", "DKEZARA.COM"]
-
-
 def hero() -> str:
     W, H = 800, 360
     name = "Dhananjana Keshara"
@@ -158,19 +155,13 @@ def hero() -> str:
 <text x="{cx}" y="172" text-anchor="middle" font-size="56" font-weight="700" letter-spacing="-2" fill="#FFFFFF">{esc(name)}</text>
 <text x="{cx}" y="207" text-anchor="middle" font-size="13" font-weight="300" letter-spacing="5" fill="rgba(255,255,255,.4)">{esc(motto)}</text>
 {chips_centered(tags, cx, 232, 600, size=11, pad=16, gap=8, h=26, tracking=1, alpha=.55)}
-<g font-size="10" font-weight="600" letter-spacing="2.5" fill="rgba(255,255,255,.5)">
-<text x="38" y="46">{CORNERS[0]}</text>
-<text x="{W - 38}" y="46" text-anchor="end">{CORNERS[1]}</text>
-<text x="38" y="{H - 36}">{esc(CORNERS[2])}</text>
-<text x="{W - 38}" y="{H - 36}" text-anchor="end">{CORNERS[3]}</text>
-</g>
 <defs><linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".45" stop-color="#7C9BFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".06"/>
 </linearGradient></defs>
 <rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="url(#edge)"/>
 <rect x="16.5" y="16.5" width="{W - 33}" height="{H - 33}" rx="8" fill="none" stroke="rgba(255,255,255,.2)"/>
 """
-    fonts = font_face("Inter", "inter.woff2", name + motto + "".join(tags) + "".join(CORNERS))
+    fonts = font_face("Inter", "inter.woff2", name + motto + "".join(tags))
     return svg(W, H, f"{name}. Secure, build, ship.", fonts, body)
 
 
