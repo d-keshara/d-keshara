@@ -129,7 +129,7 @@ def chips_centered(items: list[str], cx: float, y: float, max_w: float, size: fl
                 f'letter-spacing="{tracking}" fill="rgba(255,255,255,{alpha})">{esc(t)}</text>'
             )
             if enter is not None:
-                chip = f'<g style="animation: up .7s cubic-bezier(.2,.7,.2,1) {enter + len(out) * 0.09:.2f}s both">{chip}</g>'
+                chip = f'<g style="animation: up-loop 12s cubic-bezier(.2,.7,.2,1) {enter + len(out) * 0.1:.2f}s infinite both">{chip}</g>'
             out.append(chip)
             x += w + gap
     return "".join(out)
@@ -143,8 +143,9 @@ KEYFRAMES = """
 @keyframes ring-b { 0%, 100% { opacity: .04; } 50% { opacity: .12; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pan { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(var(--pan)); } }
-@keyframes letter { from { opacity: 0; transform: translateY(16px); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
-@keyframes track-in { from { opacity: 0; letter-spacing: 12px; } to { opacity: 1; letter-spacing: 5px; } }
+@keyframes letter { 0% { opacity: 0; transform: translateY(16px); filter: blur(8px); } 7%, 88% { opacity: 1; transform: none; filter: blur(0); } 95%, 100% { opacity: 0; transform: translateY(-6px); filter: blur(6px); } }
+@keyframes track-in { 0% { opacity: 0; letter-spacing: 12px; } 9%, 86% { opacity: 1; letter-spacing: 5px; } 93%, 100% { opacity: 0; letter-spacing: 5px; } }
+@keyframes up-loop { 0% { opacity: 0; transform: translateY(8px); } 6%, 85% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: none; } }
 @keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
@@ -175,7 +176,7 @@ def hero() -> str:
     x0 = cx - name_w / 2
     name_letters = "".join(
         f'<text x="{x0 + x:.2f}" y="172" font-size="56" font-weight="700" fill="#FFFFFF" '
-        f'style="animation: letter .8s cubic-bezier(.2,.7,.2,1) {0.15 + i * 0.04:.2f}s both">{esc(ch)}</text>'
+        f'style="animation: letter 12s cubic-bezier(.2,.7,.2,1) {0.4 + i * 0.045:.2f}s infinite both">{esc(ch)}</text>'
         for i, (ch, x) in enumerate(letters) if ch != " "
     )
     body = f"""
@@ -189,13 +190,17 @@ def hero() -> str:
 <g style="transform-origin: {cx}px {cy}px; animation: spin 20s linear infinite"><circle cx="{cx}" cy="{cy - 192}" r="2.5" fill="rgba(255,255,255,.55)"/></g>
 </g>
 {name_letters}
-<text x="{cx}" y="207" text-anchor="middle" font-size="13" font-weight="300" letter-spacing="5" fill="rgba(255,255,255,.4)" style="animation: track-in 1.1s cubic-bezier(.2,.7,.2,1) .85s both">{esc(motto)}</text>
-{chips_centered(tags, cx, 232, 600, size=11, pad=16, gap=8, h=26, tracking=1, alpha=.55, enter=1.25)}
+<text x="{cx}" y="207" text-anchor="middle" font-size="13" font-weight="300" letter-spacing="5" fill="rgba(255,255,255,.4)" style="animation: track-in 12s cubic-bezier(.2,.7,.2,1) 1.2s infinite both">{esc(motto)}</text>
+{chips_centered(tags, cx, 232, 600, size=11, pad=16, gap=8, h=26, tracking=1, alpha=.55, enter=1.6)}
 <defs><linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".45" stop-color="#7C9BFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".06"/>
 </linearGradient></defs>
 <rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="url(#edge)"/>
-<rect x="16.75" y="16.75" width="{W - 33.5}" height="{H - 33.5}" rx="8" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="1.6"/>
+<rect x="18.5" y="18.5" width="{W - 37}" height="{H - 37}" rx="6" fill="none" stroke="rgba(255,255,255,.12)"/>
+<defs><linearGradient id="corner" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{W}" y2="{H}">
+<stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/><stop offset=".5" stop-color="#9DB4FF" stop-opacity=".7"/><stop offset="1" stop-color="#7C9BFF" stop-opacity=".85"/>
+</linearGradient></defs>
+<path d="M18.5 50 V24.5 A6 6 0 0 1 24.5 18.5 H50 M{W - 50} 18.5 H{W - 24.5} A6 6 0 0 1 {W - 18.5} 24.5 V50 M{W - 18.5} {H - 50} V{H - 24.5} A6 6 0 0 1 {W - 24.5} {H - 18.5} H{W - 50} M50 {H - 18.5} H24.5 A6 6 0 0 1 18.5 {H - 24.5} V{H - 50}" fill="none" stroke="url(#corner)" stroke-width="2.2" stroke-linecap="round"/>
 """
     fonts = font_face("Inter", "inter.woff2", name + motto + "".join(tags))
     return svg(W, H, f"{name}. Secure, build, ship.", fonts, body)
