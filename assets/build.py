@@ -159,7 +159,7 @@ def hero() -> str:
 <stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".45" stop-color="#7C9BFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".06"/>
 </linearGradient></defs>
 <rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="url(#edge)"/>
-<rect x="16.5" y="16.5" width="{W - 33}" height="{H - 33}" rx="8" fill="none" stroke="rgba(255,255,255,.2)"/>
+<rect x="16.75" y="16.75" width="{W - 33.5}" height="{H - 33.5}" rx="8" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="1.6"/>
 """
     fonts = font_face("Inter", "inter.woff2", name + motto + "".join(tags))
     return svg(W, H, f"{name}. Secure, build, ship.", fonts, body)
