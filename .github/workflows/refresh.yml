@@ -1,14 +1,11 @@
-name: Refresh profile cards
+name: Refresh profile stats
 
-# Rebuilds the SVG cards so the public repo count and yearly contributions stay current.
+# Once a day, rebuilds only the stats card so the public repo count and
+# past-year contributions stay current. Other cards are built locally.
 on:
   schedule:
     - cron: "30 18 * * *"   # daily, 00:00 Sri Lanka time
   workflow_dispatch:
-  push:
-    paths:
-      - "assets/build.py"
-      - "assets/textures.py"
 
 permissions:
   contents: write
@@ -22,11 +19,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install fonttools brotli
-      - run: python assets/build.py
-      - name: Commit if anything changed
+      - run: python assets/build.py --stats-only
+      - name: Commit if the numbers changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets
-          git diff --cached --quiet || git commit -m "Refresh profile stats"
+          git add assets/stats.svg assets/stats.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh profile stats"
+          git pull --rebase
           git push

@@ -374,6 +374,10 @@ def write(name: str, content: str) -> None:
 
 
 if __name__ == "__main__":
+    import sys
+    if "--stats-only" in sys.argv:  # used by the daily GitHub Action: only the live numbers change
+        write("stats.svg", stats())
+        sys.exit()
     write("hero.svg", hero())
     write("about.svg", about())
     write("stack.svg", stack())
