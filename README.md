@@ -1,41 +1,33 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
-  <img src="assets/header-light.svg" alt="Dhananjana Keshara. Cybersecurity undergraduate at SLIIT, Sri Lanka. I build websites and business systems as D. Kezara. Open to software engineering and web development internships." width="690">
-</picture>
+<img src="assets/header.svg" width="100%" alt="Dhananjana Keshara. Builder learning to think like an attacker. Studying cybersecurity at SLIIT, Sri Lanka. Running D. Kezara, a web and systems studio. 9 projects shipped, 4 with live demos. Building WebWarden, a website security scanner.">
 
-<br>
+I study cybersecurity at SLIIT and run [D. Kezara](https://dkezara.com), a small studio that builds
+websites and business systems for Sri Lankan businesses. I'm learning application security, and
+I put what I learn into WebWarden, a scanner that checks websites for security problems.
 
-I'm a second-year BSc (Hons) IT student at SLIIT, specialising in cybersecurity. Alongside my
-degree I run [D. Kezara](https://dkezara.com), a small studio that builds websites and business
-systems for local businesses. I'm learning application security, and I put what I learn into
-WebWarden, a website security scanner I'm building.
+### Selected work
 
-### What I've built
+<a href="https://github.com/d-keshara/webwarden-showcase"><img src="assets/project-webwarden.svg" width="49%" alt="WebWarden: scans a website for security problems and bugs, then explains every fix."></a>
+<a href="https://fitlife.dkezara.com"><img src="assets/project-fitlife.svg" width="49%" alt="FitLife Club: gym website and management system. Open live demo."></a>
+<a href="https://threads.dkezara.com"><img src="assets/project-threads.svg" width="49%" alt="Lanka Threads: clothing shop with checkout, order tracking and a back office. Open live demo."></a>
+<a href="https://lanka-autocare.dkezara.com"><img src="assets/project-autocare.svg" width="49%" alt="AutoCare: vehicle service and fuel station management, SLIIT group project. Open live app."></a>
 
-| Project | What it does | Built with | Links |
-|---|---|---|---|
-| **WebWarden** | Scans a website for security problems and bugs, scores it, and explains each fix in plain language | Python, FastAPI, Playwright, PostgreSQL | [Overview](https://github.com/d-keshara/webwarden-showcase) |
-| **FitLife Club** | Gym website with a management system for the owner, front desk, trainers and members | TypeScript, Supabase | [Live demo](https://fitlife.dkezara.com) · [Code](https://github.com/d-keshara/fitlife-gym) |
-| **Lanka Threads** | Online clothing shop with checkout, order tracking and a back office for stock and orders | TypeScript, Supabase | [Live demo](https://threads.dkezara.com) · [Code](https://github.com/d-keshara/lankathreads-online-shopping) |
-| **Pulse Institute** | Class institute system: timetable, admissions, monthly fees, attendance and results | TypeScript, Supabase | [Live demo](https://pulse.dkezara.com) · [Code](https://github.com/d-keshara/pulse-education) |
-| **Velora** | Salon website with live online booking and an owner dashboard | JavaScript, Vite | [Live demo](https://velora.dkezara.com) · [Code](https://github.com/d-keshara/velora-salon) |
-| **AutoCare** | Vehicle service and fuel station management (SLIIT group project) | Java, Spring Boot, Next.js, MySQL | [Live](https://lanka-autocare.dkezara.com) · [Code](https://github.com/d-keshara/vehicle-management-system) |
-| **Aura Grand Luxe** | Hotel reservation system that encrypts guests' personal data | Java, Spring Boot, MySQL | [Code](https://github.com/d-keshara/hotel-management-system) |
-| **Nexus Bookstore** | Online bookstore with a local AI assistant (SLIIT group project) | Java, Spring Boot, Ollama | [Preview](https://nexus-bookstore-showcase.netlify.app) · [Code](https://github.com/d-keshara/Online-Bookstore-Management-System-Project-web) |
-| **Pocket Ledger** | Personal money tracker with bills and reminders for Windows, web and Android | JavaScript, Firebase, Capacitor | [App](https://d-keshara.github.io/pocket-ledger/) · [Code](https://github.com/d-keshara/pocket-ledger) |
+### More projects
 
-Client websites and the system I run my studio on are private. You can see the client work at
+- **Pulse Institute**: class institute system with timetable, admissions, fees and results. [Live demo](https://pulse.dkezara.com) / [Code](https://github.com/d-keshara/pulse-education)
+- **Velora**: salon website with online booking and an owner dashboard. [Live demo](https://velora.dkezara.com) / [Code](https://github.com/d-keshara/velora-salon)
+- **Aura Grand Luxe**: hotel reservation system that encrypts guests' personal data. [Code](https://github.com/d-keshara/hotel-management-system)
+- **Nexus Bookstore**: online bookstore with a local AI assistant, SLIIT group project. [Preview](https://nexus-bookstore-showcase.netlify.app) / [Code](https://github.com/d-keshara/Online-Bookstore-Management-System-Project-web)
+- **Pocket Ledger**: money tracker with bills and reminders for Windows, web and Android. [App](https://d-keshara.github.io/pocket-ledger/) / [Code](https://github.com/d-keshara/pocket-ledger)
+
+Client websites and the system I run my studio on are private. The client work is on
 [dkezara.com](https://dkezara.com).
 
-### Tools I use
+### Tools
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=python,java,js,ts,html,css,react,nextjs,astro,spring,fastapi,mysql,postgres,supabase,firebase,cloudflare,docker,git&theme=dark&perline=9">
-  <img src="https://skillicons.dev/icons?i=python,java,js,ts,html,css,react,nextjs,astro,spring,fastapi,mysql,postgres,supabase,firebase,cloudflare,docker,git&theme=light&perline=9" alt="Python, Java, JavaScript, TypeScript, HTML, CSS, React, Next.js, Astro, Spring, FastAPI, MySQL, PostgreSQL, Supabase, Firebase, Cloudflare, Docker, Git">
-</picture>
+<img src="assets/stack.svg" width="100%" alt="Languages: Python, Java, TypeScript, JavaScript, SQL. Frameworks: Spring Boot, FastAPI, React and Next.js, Astro, Playwright. Data: PostgreSQL, MySQL, Supabase, Firebase, Redis. Ship: Cloudflare, Docker, GitHub Actions, Git, Netlify.">
 
 ### Contact
 
-- Portfolio: [portfolio.dkezara.com](https://portfolio.dkezara.com)
-- LinkedIn: [dhananjana-keshara](https://www.linkedin.com/in/dhananjana-keshara)
-- Email: [hello@dkezara.com](mailto:hello@dkezara.com)
+[Portfolio](https://portfolio.dkezara.com) / [LinkedIn](https://www.linkedin.com/in/dhananjana-keshara) / [hello@dkezara.com](mailto:hello@dkezara.com)
+
+<sub>Panels are hand-built SVGs, generated by <code>assets/build.py</code>. Font: Archivo, SIL Open Font License.</sub>
