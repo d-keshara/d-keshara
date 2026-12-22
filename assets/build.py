@@ -211,25 +211,32 @@ def about() -> str:
 
 # ---------- stack ----------
 
-STACK = ["Python", "Java", "TypeScript", "React", "Next.js", "Spring Boot", "FastAPI", "PostgreSQL",
-         "Supabase", "Docker", "Cloudflare", "Git"]
+STACK = [
+    ("WORKING WITH", ["Java", "Spring Boot", "Git", "Supabase", "Cloudflare"], .78),
+    ("LEARNING", ["Python", "TypeScript", "React", "Next.js", "FastAPI", "PostgreSQL", "Docker"], .5),
+]
 
 
 def stack() -> str:
-    W, H = 800, 200
+    W, H = 800, 230
     defs = orb_defs("s", [(COBALT, .4), (CRIMSON, .35), (TEAL, .3), (VIOLET, .3)])
+    rows = []
+    for i, (label, items, alpha) in enumerate(STACK):
+        y = 52 + i * 86
+        rows.append(f'<text x="{W / 2}" y="{y}" text-anchor="middle" font-size="10.5" letter-spacing="4" fill="rgba(255,255,255,.32)">{label}</text>')
+        rows.append(chips_centered(items, W / 2, y + 16, 700, alpha=alpha))
     body = f"""
 <defs><clipPath id="clip"><rect width="{W}" height="{H}" rx="20"/></clipPath>{defs}</defs>
 <g clip-path="url(#clip)">
 <rect width="{W}" height="{H}" fill="{BG}"/>
-{orbs("s", [(80, 160, 160, 120, "orb-a 10s ease-in-out infinite"), (730, 50, 150, 120, "orb-b 12s ease-in-out 1s infinite"),
-            (640, 170, 140, 110, "orb-a 9s ease-in-out 2.5s infinite"), (180, 40, 130, 100, "orb-b 11s ease-in-out .5s infinite")])}
+{orbs("s", [(80, 190, 160, 120, "orb-a 10s ease-in-out infinite"), (730, 50, 150, 120, "orb-b 12s ease-in-out 1s infinite"),
+            (640, 200, 140, 110, "orb-a 9s ease-in-out 2.5s infinite"), (180, 40, 130, 100, "orb-b 11s ease-in-out .5s infinite")])}
 </g>
-<text x="{W / 2}" y="62" text-anchor="middle" font-size="11" letter-spacing="4" fill="rgba(255,255,255,.3)">STACK</text>
-{chips_centered(STACK, W / 2, 84, 680)}
+{"".join(rows)}
 """
-    fonts = font_face("Inter", "inter.woff2", "STACK" + "".join(STACK))
-    return svg(W, H, "Stack: " + ", ".join(STACK), fonts, body)
+    text = "".join(l + "".join(it) for l, it, _ in STACK)
+    label = "; ".join(f"{l.title()}: {', '.join(it)}" for l, it, _ in STACK)
+    return svg(W, H, label, font_face("Inter", "inter.woff2", text), body)
 
 
 # ---------- buttons ----------
@@ -265,6 +272,65 @@ def button(label: str, icon: str, stops: list[str]) -> str:
 """
 
 
+# ---------- stats ----------
+
+STATS = [("9", "PROJECTS SHIPPED", "#7C9BFF"), ("5", "LIVE DEMOS", "#5EE0F0"), ("11", "PUBLIC REPOS", "#FFC27A")]
+
+
+def stats() -> str:
+    W, H = 800, 120
+    col = W / len(STATS)
+    defs = orb_defs("t", [(COBALT, .45), (TEAL, .3), (AMBER, .25)])
+    cells = []
+    for i, (value, label, color) in enumerate(STATS):
+        cx = col * i + col / 2
+        cells.append(f'<text x="{cx:.0f}" y="62" text-anchor="middle" font-size="32" font-weight="700" letter-spacing="-1" fill="{color}">{value}</text>')
+        cells.append(f'<text x="{cx:.0f}" y="86" text-anchor="middle" font-size="10" letter-spacing="2" fill="rgba(255,255,255,.4)">{label}</text>')
+        if i:
+            cells.append(f'<rect x="{col * i:.0f}" y="28" width="1" height="64" fill="rgba(255,255,255,.07)"/>')
+    body = f"""
+<defs><clipPath id="clip"><rect width="{W}" height="{H}" rx="20"/></clipPath>{defs}</defs>
+<g clip-path="url(#clip)">
+<rect width="{W}" height="{H}" fill="{BG}"/>
+{orbs("t", [(130, 140, 170, 90, "orb-a 10s ease-in-out infinite"), (400, 150, 160, 80, "orb-b 12s ease-in-out 1s infinite"),
+            (670, 140, 170, 90, "orb-a 11s ease-in-out 2s infinite")])}
+</g>
+{"".join(cells)}
+"""
+    text = "".join(v + l for v, l, _ in STATS)
+    return svg(W, H, "; ".join(f"{v} {l.lower()}" for v, l, _ in STATS), font_face("Inter", "inter.woff2", text), body)
+
+
+# ---------- selected work ----------
+
+WORK = [
+    ("webwarden", "SECURITY TOOL", "WebWarden", "Scans websites and explains every fix.", "Python  ·  FastAPI", "View overview", (COBALT, CRIMSON)),
+    ("fitlife", "GYM SYSTEM", "FitLife Club", "Joining, payments and door check-in.", "TypeScript  ·  Supabase", "View live demo", (TEAL, COBALT)),
+    ("autocare", "SLIIT GROUP PROJECT", "AutoCare", "Vehicle service and fuel system.", "Spring Boot  ·  Next.js", "View live app", (VIOLET, AMBER)),
+]
+
+
+def work_card(kicker: str, title: str, line: str, stack_text: str, action: str, colors: tuple) -> str:
+    W, H = 262, 170
+    defs = orb_defs("w", [(colors[0], .5), (colors[1], .32)])
+    body = f"""
+<defs><clipPath id="clip"><rect width="{W}" height="{H}" rx="16"/></clipPath>{defs}</defs>
+<g clip-path="url(#clip)">
+<rect width="{W}" height="{H}" fill="{BG}"/>
+{orbs("w", [(230, 190, 150, 100, "orb-a 9s ease-in-out infinite"), (40, 200, 120, 80, "orb-b 11s ease-in-out 1s infinite")])}
+</g>
+<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="15.5" fill="none" stroke="rgba(255,255,255,.07)"/>
+<text x="22" y="38" font-size="9.5" letter-spacing="2" fill="rgba(255,255,255,.38)">{esc(kicker)}</text>
+<text x="22" y="66" font-size="21" font-weight="600" letter-spacing="-.3" fill="#FFFFFF">{esc(title)}</text>
+<text x="22" y="90" font-size="12.5" fill="rgba(255,255,255,.6)">{esc(line)}</text>
+<text x="22" y="112" font-size="11" fill="rgba(255,255,255,.4)">{esc(stack_text)}</text>
+<rect x="22" y="128" width="{text_width(action, 11.5, .3, 1.04) + 26:.0f}" height="24" rx="12" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.14)"/>
+<text x="35" y="144" font-size="11.5" font-weight="600" letter-spacing=".3" fill="rgba(255,255,255,.82)">{esc(action)}</text>
+"""
+    text = kicker + title + line + stack_text + action
+    return svg(W, H, f"{title}: {line} {action}.", font_face("Inter", "inter.woff2", text), body)
+
+
 def write(name: str, content: str) -> None:
     (HERE / name).write_text(content, encoding="utf-8")
     print(f"{name:20} {len(content) // 1024} KB")
@@ -274,5 +340,8 @@ if __name__ == "__main__":
     write("hero.svg", hero())
     write("about.svg", about())
     write("stack.svg", stack())
+    write("stats.svg", stats())
+    for slug, *card_args in WORK:
+        write(f"work-{slug}.svg", work_card(*card_args))
     for slug, label, icon, stops in BUTTONS:
         write(f"btn-{slug}.svg", button(label, icon, stops))
