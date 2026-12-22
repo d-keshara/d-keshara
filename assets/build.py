@@ -158,18 +158,17 @@ def hero() -> str:
 <text x="{cx}" y="172" text-anchor="middle" font-size="56" font-weight="700" letter-spacing="-2" fill="#FFFFFF">{esc(name)}</text>
 <text x="{cx}" y="207" text-anchor="middle" font-size="13" font-weight="300" letter-spacing="5" fill="rgba(255,255,255,.4)">{esc(motto)}</text>
 {chips_centered(tags, cx, 232, 600, size=11, pad=16, gap=8, h=26, tracking=1, alpha=.55)}
-<g font-size="10" letter-spacing="2.5" fill="rgba(255,255,255,.34)">
-<text x="34" y="42">{CORNERS[0]}</text>
-<text x="{W - 34}" y="42" text-anchor="end">{CORNERS[1]}</text>
-<text x="34" y="{H - 32}">{esc(CORNERS[2])}</text>
-<text x="{W - 34}" y="{H - 32}" text-anchor="end">{CORNERS[3]}</text>
+<g font-size="10" font-weight="600" letter-spacing="2.5" fill="rgba(255,255,255,.5)">
+<text x="38" y="46">{CORNERS[0]}</text>
+<text x="{W - 38}" y="46" text-anchor="end">{CORNERS[1]}</text>
+<text x="38" y="{H - 36}">{esc(CORNERS[2])}</text>
+<text x="{W - 38}" y="{H - 36}" text-anchor="end">{CORNERS[3]}</text>
 </g>
-<path d="M34 52 H58 M{W - 58} 52 H{W - 34} M34 {H - 52} H58 M{W - 58} {H - 52} H{W - 34}" stroke="rgba(255,255,255,.14)"/>
 <defs><linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".45" stop-color="#7C9BFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".06"/>
 </linearGradient></defs>
 <rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="url(#edge)"/>
-<rect x="5.5" y="5.5" width="{W - 11}" height="{H - 11}" rx="15" fill="none" stroke="rgba(255,255,255,.04)"/>
+<rect x="16.5" y="16.5" width="{W - 33}" height="{H - 33}" rx="8" fill="none" stroke="rgba(255,255,255,.2)"/>
 """
     fonts = font_face("Inter", "inter.woff2", name + motto + "".join(tags) + "".join(CORNERS))
     return svg(W, H, f"{name}. Secure, build, ship.", fonts, body)
@@ -188,10 +187,10 @@ def small_card(x: int, y: int, w: int, h: int, tex: str, icon: str, label: str, 
 <g clip-path="url(#s{idx})">
 <rect width="{w}" height="{h}" fill="{BG}"/>
 <image href="{texture(tex)}" x="0" y="-10" width="{w + 140}" height="{h + 20}" preserveAspectRatio="xMidYMid slice" opacity=".85" style="--pan: -140px; animation: pan {16 + idx * 4}s ease-in-out infinite"/>
-<rect width="{w}" height="{h}" fill="rgba(8,8,13,.35)"/>
+<rect width="{w}" height="{h}" fill="rgba(8,8,13,.48)"/>
 </g>
 <g transform="translate({w / 2 - 16},{h / 2 - 30})">{icon}</g>
-<text x="{w / 2}" y="{h / 2 + 26}" text-anchor="middle" font-size="11" letter-spacing="2" fill="rgba(255,255,255,.55)">{esc(label)}</text>
+<text x="{w / 2}" y="{h / 2 + 26}" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="2" fill="rgba(255,255,255,.92)">{esc(label)}</text>
 </g>"""
 
 
@@ -215,7 +214,7 @@ def about() -> str:
             (260, 200, 100, 90, "orb-a 7s ease-in-out 2s infinite")])}
 {rings(165, 110, [38, 65, 100], period=7)}
 </g>
-<text x="28" y="78" font-size="11" letter-spacing="3" fill="rgba(255,255,255,.35)">{kicker}</text>
+<text x="28" y="78" font-size="11" font-weight="600" letter-spacing="3" fill="rgba(255,255,255,.55)">{kicker}</text>
 <text x="28" y="112" font-size="22" font-weight="600" fill="#FFFFFF">{esc(l1)}</text>
 <text x="28" y="141" font-size="22" font-weight="600" fill="#FFFFFF">{esc(l2)}</text>
 <text class="mono" x="28" y="172" font-size="13" fill="rgba(255,255,255,.5)">{esc(prompt)}<tspan fill="rgba(255,255,255,.7)" style="animation: blink 1.1s step-end infinite">_</tspan></text>
@@ -240,7 +239,7 @@ def stack() -> str:
     rows = []
     for i, (label, items, alpha) in enumerate(STACK):
         y = 52 + i * 86
-        rows.append(f'<text x="{W / 2}" y="{y}" text-anchor="middle" font-size="10.5" letter-spacing="4" fill="rgba(255,255,255,.32)">{label}</text>')
+        rows.append(f'<text x="{W / 2}" y="{y}" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="4" fill="rgba(255,255,255,.5)">{label}</text>')
         rows.append(chips_centered(items, W / 2, y + 16, 700, alpha=alpha))
     body = f"""
 <defs><clipPath id="clip"><rect width="{W}" height="{H}" rx="20"/></clipPath>{defs}</defs>
@@ -332,7 +331,7 @@ def stats() -> str:
     for i, (value, label, color) in enumerate(STATS):
         cx = col * i + col / 2
         cells.append(f'<text x="{cx:.0f}" y="62" text-anchor="middle" font-size="32" font-weight="700" letter-spacing="-1" fill="{color}">{value}</text>')
-        cells.append(f'<text x="{cx:.0f}" y="86" text-anchor="middle" font-size="10" letter-spacing="2" fill="rgba(255,255,255,.4)">{label}</text>')
+        cells.append(f'<text x="{cx:.0f}" y="86" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="2" fill="rgba(255,255,255,.58)">{label}</text>')
         if i:
             cells.append(f'<rect x="{col * i:.0f}" y="28" width="1" height="64" fill="rgba(255,255,255,.07)"/>')
     body = f"""
@@ -367,7 +366,7 @@ def work_card(kicker: str, title: str, line: str, stack_text: str, action: str, 
 {orbs("w", [(230, 190, 150, 100, "orb-a 9s ease-in-out infinite"), (40, 200, 120, 80, "orb-b 11s ease-in-out 1s infinite")])}
 </g>
 <rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="15.5" fill="none" stroke="rgba(255,255,255,.07)"/>
-<text x="22" y="38" font-size="9.5" letter-spacing="2" fill="rgba(255,255,255,.38)">{esc(kicker)}</text>
+<text x="22" y="38" font-size="9.5" font-weight="600" letter-spacing="2" fill="rgba(255,255,255,.55)">{esc(kicker)}</text>
 <text x="22" y="66" font-size="21" font-weight="600" letter-spacing="-.3" fill="#FFFFFF">{esc(title)}</text>
 <text x="22" y="90" font-size="12.5" fill="rgba(255,255,255,.6)">{esc(line)}</text>
 <text x="22" y="112" font-size="11" fill="rgba(255,255,255,.4)">{esc(stack_text)}</text>

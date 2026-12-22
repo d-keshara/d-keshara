@@ -1,8 +1,8 @@
 <p align="center"><img src="assets/hero.svg" width="800" alt="Dhananjana Keshara. Secure, build, ship."></p>
 
-<p align="center"><img src="assets/stats.svg" width="800" alt="Projects shipped, public repos and contributions in the past year."></p>
-
 <p align="center"><img src="assets/about.svg" width="800" alt="About: building secure systems that last. Open to internships."></p>
+
+<p align="center"><img src="assets/stats.svg" width="800" alt="Projects shipped, public repos and contributions in the past year."></p>
 
 <p align="center">
 <a href="https://github.com/d-keshara/webwarden-showcase"><img src="assets/work-webwarden.svg" width="262" alt="WebWarden: scans websites and explains every fix. View overview."></a>
